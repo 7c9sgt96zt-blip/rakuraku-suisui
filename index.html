@@ -8,7 +8,7 @@ input,textarea,select{background:#101010;color:#f5f5f5;border:1px solid #484848;
 </style><header class="brand"><svg aria-hidden="true" viewBox="0 0 60 42" width="46" height="34" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M15 36 Q30 24 43 5 M26 26 Q12 26 11 13 Q26 12 26 26 M34 17 Q32 4 45 2 Q48 14 34 17 M24 29 Q39 17 49 24 Q39 35 24 29"/></svg><h1>RAKURAKU SUISUI</h1></header><p id="msg" role="status"></p><main id="app"></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script>
 const isGuestUrl=new URLSearchParams(location.search).has('join');const db=supabase.createClient('https://upwncgjpfbxujrrgrljm.supabase.co','sb_publishable_kB6gpnh5EbhjBrLjMpCmDw_4MVGISHp',{auth:{persistSession:!isGuestUrl,autoRefreshToken:!isGuestUrl,detectSessionInUrl:!isGuestUrl}});const app=document.querySelector('#app'),msg=document.querySelector('#msg');let user,events=[],current=null;let mode="ten",filter="all",search="",editing=-1;const el=(tag,text,parent=app)=>{let e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e};function field(p,label,type='text',value=''){let l=el('label',label,p),i=el('input',null,l);i.type=type;i.value=value;if(type==='number'){i.min=0;i.step=1}return i}function btn(p,t,f){let b=el('button',t,p);b.onclick=async()=>{b.disabled=true;msg.textContent='';try{await f()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};return b}function check(r){if(r.error)throw r.error;return r.data}const yen=n=>Number(n).toLocaleString('ja-JP')+'円';function money(i){let n=Number(i.value);if(!Number.isSafeInteger(n)||n<0)throw Error('金額は0以上の整数で入力してください');return n}// Payment writes use a per-event queue and the existing JSONB compare-and-swap.
 const paymentQueues=new Map(), paymentErrors=new Map(), paymentUncertain=new Set();
-let paymentView=null, loading=0, ordinaryWrites=0;
+let paymentView=null, loading=0, ordinaryWrites=0, loadVersion=0;
 const sameParticipants=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const waitPayments=()=>Promise.all([...paymentQueues.values()].map(q=>q.promise));
 function showPayment(e,changed=false){
@@ -21,13 +21,22 @@ function guardWrite(e){
 }
 async function load(){
  loading++;
+ const version=++loadVersion;
  try{
   await waitPayments();
   const account=user?.id;
-  const rows=check(await db.from('events').select('*').order('created_at',{ascending:false}));
-  if(!account||user?.id!==account)return;
+  // The independent event and cover queries run concurrently.
+  const [rows,listing]=await Promise.all([
+   db.from('events').select('*').order('created_at',{ascending:false}).then(check),
+   readRsvpListing()
+  ]);
+  if(!account||user?.id!==account||version!==loadVersion)return;
   events=rows;paymentUncertain.clear();paymentErrors.clear();
-  await refreshRsvp();if(user?.id===account)render();
+  if(listing.ok){pages=listing.pages;rsvpReady=true;rsvpError=''}
+  else{rsvpReady=false;rsvpError=listing.error}
+  invalidateRsvpDetail();
+  if(current&&events.some(x=>x.id===current)&&eventView==='rsvp')refreshRsvpDetail();
+  else render();
  }finally{loading--}
 }
 async function save(e,patch){
@@ -100,15 +109,57 @@ window.addEventListener('beforeunload',event=>{
  if(paymentQueues.size){event.preventDefault();event.returnValue='';}
 });
 let eventView="collection", pages=new Map(), answers=[], rsvpReady=false, rsvpError='', guestCode=new URLSearchParams(location.search).get('join');
+let rsvpDetailVersion=0,rsvpDetail={id:null,state:'idle',error:''};
 const rsvpLabels={yes:'参加する',maybe:'検討中',no:'不参加'};
 const dateLabel=v=>v?new Date(v+'T00:00:00+09:00').toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo',month:'long',day:'numeric',weekday:'short'}):'日程未定';
 const deadlineLabel=v=>v?new Date(v).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'期限なし';
 const joinLink=code=>{let u=new URL(location.origin+location.pathname);u.searchParams.set('join',code);return u.href};
 const safeCover=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<=500000;
-function cover(parent,e,p){let h=el('div',null,parent);h.className='event-cover';if(safeCover(p.cover_data)){let im=el('img',null,h);im.src=p.cover_data;im.alt=e.name+'の写真'}else{let d=el('div',dateLabel(e.event_date),h);d.className='cover-date';el('div',e.name,h).className='cover-name'}return h}
+function cover(parent,e,p){let h=el('div',null,parent);h.className='event-cover';if(safeCover(p.cover_data)){let im=el('img',null,h);im.decoding='async';im.src=p.cover_data;im.alt=e.name+'の写真'}else{let d=el('div',dateLabel(e.event_date),h);d.className='cover-date';el('div',e.name,h).className='cover-name'}return h}
 function overview(parent,e,p){let info=el('div',null,parent);info.className='event-info';el('h2',e.name,info);el('p','◷ '+dateLabel(e.event_date)+(p.time_label?'　'+p.time_label:''),info);if(p.venue)el('p','⌖ '+p.venue,info);el('p','参加費 '+(e.fee?yen(e.fee):'無料')+(p.capacity?' ・ 目安 '+p.capacity+'人':''),info);if(p.deadline)el('p','回答期限 '+deadlineLabel(p.deadline),info);return info}
 async function copyText(t){try{await navigator.clipboard.writeText(t);msg.textContent='コピーしました'}catch{window.prompt('コピーしてください',t)}}
-async function refreshRsvp(){try{let res=await db.from('rsvp_pages').select('*');if(res.error)throw res.error;pages=new Map(res.data.map(x=>[x.event_id,x]));rsvpReady=true;rsvpError='';if(current){answers=check(await db.from('rsvp_answers').select('*').eq('event_id',current).order('updated_at',{ascending:false}))}else answers=[]}catch(ex){rsvpReady=false;rsvpError=ex.message||String(ex);answers=[]}}
+async function readRsvpListing(){
+ try{
+  const rows=await paymentRequest(db.from('rsvp_pages').select('*'));
+  return {ok:true,pages:new Map(rows.map(x=>[x.event_id,x]))};
+ }catch(ex){return {ok:false,error:ex.message||String(ex)}}
+}
+function invalidateRsvpDetail(){
+ rsvpDetailVersion++;answers=[];rsvpDetail={id:null,state:'idle',error:''};
+}
+async function refreshRsvpDetail(){
+ const id=current,account=user?.id,version=++rsvpDetailVersion;
+ answers=[];rsvpDetail={id,state:'loading',error:''};
+ render();
+ const active=()=>user?.id===account&&current===id&&eventView==='rsvp'&&rsvpDetailVersion===version;
+ try{
+  // Fetch only the selected event, and only when its RSVP tab is requested.
+  const [rows,replies]=await Promise.all([
+   paymentRequest(db.from('rsvp_pages').select('*').eq('event_id',id)),
+   paymentRequest(db.from('rsvp_answers').select('*').eq('event_id',id).order('updated_at',{ascending:false}))
+  ]);
+  if(!active())return;
+  if(rows.length)pages.set(id,rows[0]);else pages.delete(id);
+  answers=replies;rsvpDetail={id,state:'ready',error:''};
+  rsvpReady=true;rsvpError='';
+ }catch(ex){
+  if(!active())return;
+  rsvpDetail={id,state:'error',error:ex.message||String(ex)};
+ }
+ if(active())render();
+}
+function openCollection(id){
+ invalidateRsvpDetail();current=id;editing=-1;search='';filter='all';eventView='collection';
+ render();window.scrollTo(0,0);
+}
+function switchEventView(view){
+ if(eventView===view){
+  if(view==='rsvp'&&rsvpDetail.state==='error')refreshRsvpDetail();
+  return;
+ }
+ invalidateRsvpDetail();eventView=view;
+ if(view==='rsvp')refreshRsvpDetail();else render();
+}
 function dataImage(file){return new Promise((resolve,reject)=>{if(!file)return resolve(null);if(!file.type.startsWith('image/'))return reject(Error('写真を選んでください'));let url=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{let scale=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);let out=c.toDataURL('image/jpeg',.76);for(let q of [.65,.52,.40]){if(safeCover(out))break;out=c.toDataURL('image/jpeg',q)}if(!safeCover(out))throw Error('写真が大きすぎます。小さい写真を選んでください');resolve(out)}catch(ex){reject(ex)}finally{URL.revokeObjectURL(url)}};im.onerror=()=>{URL.revokeObjectURL(url);reject(Error('写真を読み込めませんでした'))};im.src=url})}
 function jstInput(v){if(!v)return '';let d=new Date(new Date(v).getTime()+9*3600000);return d.toISOString().slice(0,16)}
 
@@ -116,7 +167,7 @@ function photoPicker(parent,existing){let wrap=el('div',null,parent);wrap.classN
 function newEventForm(){let s=el('section');s.className='new-event';let form=el('details',null,s);form.open=events.length===0;el('summary','＋ イベントを作成',form);let n=field(form,'イベント名'),d=field(form,'開催日','date'),f=field(form,'基本会費','number','0');let photo=photoPicker(form,null);let time=field(form,'開催時間（任意）'),venue=field(form,'開催場所（任意）');time.maxLength=100;venue.maxLength=300;el('label','イベントの詳細（任意）',form);let description=el('textarea',null,form);description.maxLength=4000;description.placeholder='当日の内容・持ち物など';let cap=field(form,'定員の目安（任意）','number','');let deadline=field(form,'回答期限（日本時間・任意）','datetime-local','');
 btn(form,'イベントを作成',async()=>{if(!n.value.trim())throw Error('イベント名を入力してください');let capacity=cap.value?money(cap):null;if(capacity!==null&&(capacity<1||capacity>10000))throw Error('定員は1〜10000人で入力してください');let picture=photo.files[0]?await dataImage(photo.files[0]):null;let wantsRsvp=!!(picture||time.value.trim()||venue.value.trim()||description.value.trim()||cap.value||deadline.value);if(!rsvpReady&&wantsRsvp)throw Error('画像・募集情報を保存するには、先にSupabaseの参加回答用SQLを実行してください。');let row=check(await db.from('events').insert({name:n.value.trim(),event_date:d.value||null,fee:money(f)}).select('id').single());current=row.id;eventView='rsvp';editing=-1;search='';filter='all';if(!rsvpReady){eventView='collection';await load();return}try{check(await db.from('rsvp_pages').insert({event_id:row.id,cover_data:picture,time_label:time.value.trim(),venue:venue.value.trim(),description:description.value.trim(),capacity,deadline:deadline.value?new Date(deadline.value+':00+09:00').toISOString():null,is_open:true}));await load()}catch(ex){await load();throw Error('イベントは作成できましたが、募集情報の保存に失敗しました。イベント募集画面から再設定してください。 '+(ex.message||''))}}).className='primary-wide';if(!rsvpReady)el('small','画像や募集ページを使うにはSupabaseの追加設定が必要です。',form)}
 
-function managerRsvp(e){let s=el('section');el('h2','イベント募集・参加回答',s);if(!rsvpReady){el('p','参加回答機能を使用するには Supabase の追加設定が必要です。',s);el('small',rsvpError,s);btn(s,'再読み込み',load);return}
+function managerRsvp(e){let s=el('section');el('h2','イベント募集・参加回答',s);if(rsvpDetail.id!==e.id||rsvpDetail.state==='loading'||rsvpDetail.state==='idle'){let status=el('p','参加回答を読み込み中…',s);status.setAttribute('role','status');return}if(rsvpDetail.state==='error'){el('p','参加回答を読み込めませんでした。通信やSupabaseの設定を確認してください。',s);el('small',rsvpDetail.error,s);btn(s,'再読み込み',refreshRsvpDetail);return}
 let p=pages.get(e.id);if(p){let card=el('div',null,s);card.className='event-card';cover(card,e,p);overview(card,e,p);let stats=el('div',null,s);stats.className='stats three';for(let k of ['yes','maybe','no']){let a=el('div',rsvpLabels[k],stats);a.className='stat';el('strong',answers.filter(x=>x.answer===k).length+'人',a)}let state=p.is_open&&(!p.deadline||new Date(p.deadline)>new Date());el('p',state?'受付中':'受付終了',s);let share=el('div',null,s);share.className='button-row';btn(share,'LINE共有リンクをコピー',()=>copyText(joinLink(p.invite_code)));btn(share,'参加者画面を見る',()=>window.open(joinLink(p.invite_code),'_blank','noopener')).className='secondary';
 let list=el('details',null,s);list.open=true;el('summary','回答者一覧（'+answers.length+'人）',list);for(let k of ['yes','maybe','no']){let rows=answers.filter(x=>x.answer===k);el('h3',rsvpLabels[k]+'　'+rows.length+'人',list);let grid=el('div',null,list);grid.className='answer-list';for(let a of rows){let x=el('div',null,grid);x.className='answer-person';el('span',a.display_name,x);if(e.owner_id===user.id)btn(x,'削除',async()=>{if(confirm(a.display_name+'さんの回答を削除しますか？')){check(await db.from('rsvp_answers').delete().eq('event_id',e.id).eq('respondent_key',a.respondent_key));await load()}}).className='secondary'}}btn(s,'参加者を集金リストへ追加',async()=>{let known=new Set(e.participants.map(x=>x.name.trim()));let add=[];for(let a of answers.filter(x=>x.answer==='yes')){let n=a.display_name.trim();if(!known.has(n)){known.add(n);add.push({name:n,fee:e.fee,paid:false,method:'現金',seat:''})}}if(!add.length)throw Error('新しい参加者はいません（同じ名前は追加しません）');if(confirm(add.length+'人を未集金で追加します。既存の参加者と同じ名前は追加しません。'))await save(e,{participants:[...e.participants,...add]})})}
 if(e.owner_id!==user.id){if(!p)el('p','募集ページはイベント作成者が設定できます。',s);return}
@@ -143,7 +194,7 @@ function publicLanding(){let s=el('section');s.className='landing-card';el('div'
 let recent=recentEvents();if(recent.length){let r=el('section');el('h2','最近開いたイベント',r);for(let x of recent){let row=el('div',null,r);row.className='recent-row';btn(row,x.name,()=>{location.href=joinLink(x.code)}).className='recent-link';btn(row,'削除',()=>{try{localStorage.setItem(RECENT_KEY,JSON.stringify(recentEvents().filter(v=>v.code!==x.code).slice(0,8)))}catch{}render()}).className='secondary'}el('small','この端末だけに保存された履歴です。',r)}
 let a=el('section');let form=el('details',null,a);el('summary','幹事としてログイン',form);el('p','イベント作成・集金・座席管理は幹事専用です。',form);let email=field(form,'メールアドレス','email'),pw=field(form,'パスワード','password');email.autocomplete='username';email.autocapitalize='none';pw.autocomplete='current-password';btn(form,'ログイン',async()=>{if(!email.value.trim()||!pw.value)throw Error('メールアドレスとパスワードを入力してください');check(await db.auth.signInWithPassword({email:email.value.trim(),password:pw.value}))}).className='primary-wide';el('small','アカウントをお持ちでない幹事は管理者にご連絡ください。',form);installHelp(a)}
 
-function render(){paymentView=null;app.replaceChildren();if(!user){publicLanding();return}let top=el('section');el('small','幹事モード',top);btn(top,'更新',load);btn(top,'ログアウト',async()=>{guardWrite();check(await db.auth.signOut())});let e=events.find(x=>x.id===current);if(!e){newEventForm();let titleRow=el('div',null,app);titleRow.className='event-title-row';el('h2','イベント一覧',titleRow);el('small',events.length+'件',titleRow);for(let x of events){let a=el('article');a.className='event-card';let p=pages.get(x.id)||{};cover(a,x,p);let i=overview(a,x,p);el('p','集金管理 '+x.participants.length+'人',i);btn(i,'イベントを開く',async()=>{current=x.id;editing=-1;search="";filter="all";eventView="collection";await refreshRsvp();render()})}return}btn(app,'← イベント一覧',()=>{current=null;answers=[];render()});let view=el('div',null,app);view.className='tabs';for(let [k,label] of [['collection','集金・座席管理'],['rsvp','イベント募集・回答']]){let b=btn(view,label,()=>{eventView=k;render()});if(eventView!==k)b.className='secondary'}if(eventView==='rsvp'){managerRsvp(e);return}let s=el('section');el('h2',e.name,s);let stats=el('div',null,s);stats.className='stats three';function stat(parent,label,value){let x=el('div',label,parent);x.className='stat';return el('strong',value,x)}
+function render(){paymentView=null;app.replaceChildren();if(!user){publicLanding();return}let top=el('section');el('small','幹事モード',top);btn(top,'更新',load);btn(top,'ログアウト',async()=>{guardWrite();check(await db.auth.signOut())});let e=events.find(x=>x.id===current);if(!e){newEventForm();let titleRow=el('div',null,app);titleRow.className='event-title-row';el('h2','イベント一覧',titleRow);el('small',events.length+'件',titleRow);for(let x of events){let a=el('article');a.className='event-card';let p=pages.get(x.id)||{};cover(a,x,p);let i=overview(a,x,p);el('p','集金管理 '+x.participants.length+'人',i);btn(i,'イベントを開く',()=>openCollection(x.id))}return}btn(app,'← イベント一覧',()=>{invalidateRsvpDetail();current=null;render()});let view=el('div',null,app);view.className='tabs';for(let [k,label] of [['collection','集金・座席管理'],['rsvp','イベント募集・回答']]){let b=btn(view,label,()=>switchEventView(k));if(eventView!==k)b.className='secondary'}if(eventView==='rsvp'){managerRsvp(e);return}let s=el('section');el('h2',e.name,s);let stats=el('div',null,s);stats.className='stats three';function stat(parent,label,value){let x=el('div',label,parent);x.className='stat';return el('strong',value,x)}
 let participantStat=stat(stats,'参加者',''),paidStat=stat(stats,'集金済み',''),unpaidStat=stat(stats,'未集金','');
 let bar=el('div',null,s);bar.className='bar';let progress=el('div',null,bar),ratio=el('small','',s);
 let amounts=el('div',null,s);amounts.className='stats';
@@ -189,6 +240,6 @@ function updateCollection(changed){
 }
 paymentView={id:e.id,update:updateCollection};
 q.oninput=()=>{search=q.value;draw()};draw();updateCollection(false);
-if(editing>=0&&e.participants[editing]){let i=editing,x=e.participants[i],a=el('article',null,p);el('h3','参加者の編集',a);let name=field(a,'名前','text',x.name),fee=field(a,'会費','number',x.fee),seat=field(a,'座席・グループ名','text',x.seat||''),method=el('select',null,a);for(let m of ['現金','PayPay','振込','その他'])el('option',m,method);method.value=x.method||'現金';btn(a,'保存',async()=>{editing=-1;await save(e,{participants:e.participants.map((v,j)=>j===i?{...v,name:name.value.trim()||x.name,fee:money(fee),seat:seat.value.trim(),method:method.value}:v)})});btn(a,'削除',async()=>{if(confirm('参加者を削除しますか？')){editing=-1;await save(e,{participants:e.participants.filter((_,j)=>j!==i)})}});btn(a,'閉じる',()=>{editing=-1;render()})}btn(p,'LINE報告用リストをコピー',async()=>{if(paymentQueues.has(e.id)||paymentUncertain.has(e.id))throw Error('集金の保存を確認してからコピーしてください。');let count=e.participants.filter(x=>x.paid).length;let text=e.name+' '+(e.event_date||'')+'\n\n'+Array.from(groups(),([k,rows])=>label(k,rows)+'\n'+rows.map(([x])=>(x.paid?'✅':'⬜')+x.name).join('\n')).join('\n\n')+'\n\n集金済み '+count+'/'+e.participants.length+'人';await navigator.clipboard.writeText(text);msg.textContent='コピーしました'}).className='secondary';let add=el('details',null,p);el('summary','＋ 参加者を追加・一括登録',add);let pn=field(add,'参加者名'),pf=field(add,'会費','number',e.fee),ps=field(add,'座席・グループ名');btn(add,'参加者追加',()=>{if(!pn.value.trim())throw Error('名前を入力してください');return save(e,{participants:[...e.participants,{name:pn.value.trim(),fee:money(pf),paid:false,method:'現金',seat:ps.value.trim()}]})});el('p','LINEの名前一覧を貼り付け（1行1人、イベント名や人数は除いてください）',add);let bulk=el('textarea',null,add);bulk.placeholder='✅ あおい\nまい\nなお';btn(add,'一括登録',()=>{let rows=bulk.value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean).map(v=>({name:v.replace(/^[✅☑️⬜□✓\s]+/u,'').trim(),paid:v.startsWith('✅')||v.startsWith('☑')||v.startsWith('✓'),fee:money(pf),method:'現金',seat:ps.value.trim()})).filter(v=>v.name);if(!rows.length)throw Error('名前を入力してください');if(confirm(rows.length+'人を追加しますか？（重複も追加されます）'))return save(e,{participants:[...e.participants,...rows]})});let ex=el('section');el('h2','経費',ex);e.expenses.forEach((x,i)=>{let a=el('div',null,ex);el('span',x.name+' '+yen(x.amount)+' ',a);btn(a,'削除',()=>save(e,{expenses:e.expenses.filter((_,j)=>j!==i)}))});let en=field(ex,'経費名'),ea=field(ex,'金額','number','0');btn(ex,'経費追加',()=>{if(!en.value.trim())throw Error('経費名を入力してください');return save(e,{expenses:[...e.expenses,{name:en.value.trim(),amount:money(ea)}]})});let sh=el('section');el('h2','仲間との共有',sh);el('p','あなたのユーザーID（招待する幹事に伝えてください）',sh);let uid=field(sh,'ユーザーID','text',user.id);uid.readOnly=true;if(e.owner_id===user.id){let id=field(sh,'招待する仲間のユーザーID');btn(sh,'招待',async()=>{check(await db.from('event_members').insert({event_id:e.id,user_id:id.value.trim()}));msg.textContent='招待しました。仲間の画面で更新してください。'});btn(sh,'イベント削除',async()=>{if(confirm('イベントを削除しますか？')){guardWrite(e);ordinaryWrites++;try{check(await db.from('events').delete().eq('id',e.id));current=null;await load()}finally{ordinaryWrites--}}})}}if(guestCode){openGuest()}else{db.auth.onAuthStateChange((event,session)=>{const previous=user?.id;user=session?.user;if(event==='TOKEN_REFRESHED'&&previous===user?.id)return;setTimeout(()=>{if(user)load().catch(e=>msg.textContent=e.message);else{events=[];paymentQueues.clear();paymentErrors.clear();paymentUncertain.clear();pages=new Map();answers=[];current=null;render()}},0)});render()}
+if(editing>=0&&e.participants[editing]){let i=editing,x=e.participants[i],a=el('article',null,p);el('h3','参加者の編集',a);let name=field(a,'名前','text',x.name),fee=field(a,'会費','number',x.fee),seat=field(a,'座席・グループ名','text',x.seat||''),method=el('select',null,a);for(let m of ['現金','PayPay','振込','その他'])el('option',m,method);method.value=x.method||'現金';btn(a,'保存',async()=>{editing=-1;await save(e,{participants:e.participants.map((v,j)=>j===i?{...v,name:name.value.trim()||x.name,fee:money(fee),seat:seat.value.trim(),method:method.value}:v)})});btn(a,'削除',async()=>{if(confirm('参加者を削除しますか？')){editing=-1;await save(e,{participants:e.participants.filter((_,j)=>j!==i)})}});btn(a,'閉じる',()=>{editing=-1;render()})}btn(p,'LINE報告用リストをコピー',async()=>{if(paymentQueues.has(e.id)||paymentUncertain.has(e.id))throw Error('集金の保存を確認してからコピーしてください。');let count=e.participants.filter(x=>x.paid).length;let text=e.name+' '+(e.event_date||'')+'\n\n'+Array.from(groups(),([k,rows])=>label(k,rows)+'\n'+rows.map(([x])=>(x.paid?'✅':'⬜')+x.name).join('\n')).join('\n\n')+'\n\n集金済み '+count+'/'+e.participants.length+'人';await navigator.clipboard.writeText(text);msg.textContent='コピーしました'}).className='secondary';let add=el('details',null,p);el('summary','＋ 参加者を追加・一括登録',add);let pn=field(add,'参加者名'),pf=field(add,'会費','number',e.fee),ps=field(add,'座席・グループ名');btn(add,'参加者追加',()=>{if(!pn.value.trim())throw Error('名前を入力してください');return save(e,{participants:[...e.participants,{name:pn.value.trim(),fee:money(pf),paid:false,method:'現金',seat:ps.value.trim()}]})});el('p','LINEの名前一覧を貼り付け（1行1人、イベント名や人数は除いてください）',add);let bulk=el('textarea',null,add);bulk.placeholder='✅ あおい\nまい\nなお';btn(add,'一括登録',()=>{let rows=bulk.value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean).map(v=>({name:v.replace(/^[✅☑️⬜□✓\s]+/u,'').trim(),paid:v.startsWith('✅')||v.startsWith('☑')||v.startsWith('✓'),fee:money(pf),method:'現金',seat:ps.value.trim()})).filter(v=>v.name);if(!rows.length)throw Error('名前を入力してください');if(confirm(rows.length+'人を追加しますか？（重複も追加されます）'))return save(e,{participants:[...e.participants,...rows]})});let ex=el('section');el('h2','経費',ex);e.expenses.forEach((x,i)=>{let a=el('div',null,ex);el('span',x.name+' '+yen(x.amount)+' ',a);btn(a,'削除',()=>save(e,{expenses:e.expenses.filter((_,j)=>j!==i)}))});let en=field(ex,'経費名'),ea=field(ex,'金額','number','0');btn(ex,'経費追加',()=>{if(!en.value.trim())throw Error('経費名を入力してください');return save(e,{expenses:[...e.expenses,{name:en.value.trim(),amount:money(ea)}]})});let sh=el('section');el('h2','仲間との共有',sh);el('p','あなたのユーザーID（招待する幹事に伝えてください）',sh);let uid=field(sh,'ユーザーID','text',user.id);uid.readOnly=true;if(e.owner_id===user.id){let id=field(sh,'招待する仲間のユーザーID');btn(sh,'招待',async()=>{check(await db.from('event_members').insert({event_id:e.id,user_id:id.value.trim()}));msg.textContent='招待しました。仲間の画面で更新してください。'});btn(sh,'イベント削除',async()=>{if(confirm('イベントを削除しますか？')){guardWrite(e);ordinaryWrites++;try{check(await db.from('events').delete().eq('id',e.id));current=null;await load()}finally{ordinaryWrites--}}})}}if(guestCode){openGuest()}else{db.auth.onAuthStateChange((event,session)=>{const previous=user?.id;user=session?.user;if(event==='TOKEN_REFRESHED'&&previous===user?.id)return;setTimeout(()=>{if(user)load().catch(e=>msg.textContent=e.message);else{loadVersion++;invalidateRsvpDetail();events=[];paymentQueues.clear();paymentErrors.clear();paymentUncertain.clear();pages=new Map();rsvpReady=false;rsvpError='';current=null;render()}},0)});render()}
 if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 </script></html>
