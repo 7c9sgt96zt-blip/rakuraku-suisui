@@ -87,6 +87,40 @@ body:has(.bottom-nav){padding-bottom:calc(104px + env(safe-area-inset-bottom,0px
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.calendar-weekday{text-align:center;font-size:11px;font-weight:650;color:#67686a;padding:4px 0 9px}.calendar-day{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;min-height:69px;aspect-ratio: .72;padding:4px 1px 3px;margin:0;background:#f0efec;color:#252628;border:1px solid transparent;border-radius:10px;font-size:13px;font-weight:650;overflow:hidden}.calendar-day.today .day-number{background:#232426;color:#fff;border-radius:50%;width:23px;height:23px;display:grid;place-items:center}.calendar-day.selected{border:2px solid #292a2c;background:#fff}.day-number{height:23px;display:grid;place-items:center}.day-thumb{width:100%;aspect-ratio:1;position:relative;overflow:hidden;border-radius:6px;background:#d9dbdc;display:grid;place-items:center}.day-thumb img,.calendar-event-photo img{width:100%;height:100%;object-fit:cover}.day-title{font-size:9px;line-height:1.15;padding:2px;word-break:break-all;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.day-more{position:absolute;right:1px;bottom:1px;background:#212224;color:white;border-radius:5px;font-size:9px;padding:2px 3px}
 .calendar-agenda-header{display:flex;align-items:center;justify-content:space-between;gap:6px}.calendar-agenda-header h2{font-size:18px;margin:12px 0}.calendar-agenda-header button{font-size:11px;padding:5px 9px}.calendar-agenda>p{font-size:13px;color:#e1e1e1}.calendar-event{display:flex;gap:10px;align-items:center;background:#f8f8f7;color:#1a1d1f;min-width:0;padding:10px;margin:8px 0;border-color:#dedede}.calendar-event-photo{width:56px;height:56px;flex:none;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:#e3e4e5;font-weight:750;font-size:22px}.calendar-event>div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.calendar-event strong{font-size:15px}.calendar-event small{display:block;color:#5c6064;font-size:11px;margin-top:4px}.calendar-event button{background:#242629;color:#fff;border-color:#242629;flex:none;font-size:13px;padding:9px 12px}
 .manager-invites,.team-picker{background:#e9eaeb;color:#202123;border-color:#dedfe0;padding:14px 16px}.manager-invites details{margin:0}.manager-invites p,.manager-invites small{font-size:13px;color:#51565b}.manager-invites input,.team-picker select,.manager-join input{background:white;color:#202123;border-color:#b8babd}.team-picker select{width:100%}.manager-invites button,.manager-join button{background:#242628;color:#fff;border-color:#242628;margin-right:5px}.manager-invites button.secondary,.manager-join button.secondary{background:#fff;color:#242628;border-color:#b7b9bb}.manager-member{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #c5c7c9;padding:5px 0}.manager-join h2{margin-top:0}
+/* v9: the actual selected photo ratio is used everywhere, rather than clipping it to a 16:9 box. */
+.event-cover:has(img){aspect-ratio:auto;min-height:0;display:block;justify-content:initial;padding:0;background:#e5e6e7}
+.event-cover img{width:100%;height:auto;max-height:min(125vw,780px);object-fit:contain;display:block}
+.photo-preview{aspect-ratio:4/3}
+.photo-preview:has(img){aspect-ratio:auto;display:block;border-style:solid;background:#e2e3e4}
+.photo-preview img{width:100%;height:auto;max-height:min(125vw,780px);object-fit:contain;display:block}
+.day-thumb img,.calendar-event-photo img{object-fit:contain;background:#e1e2e3}
+.photo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.photo-actions .photo-adjust{font-size:13px;padding:9px 13px;margin:6px 0;background:#f8f8f7;color:#1d1f21;border-color:#d0d2d4;font-weight:700}
+.new-event .photo-actions .photo-adjust{background:#242628;color:#fff;border-color:#242628}
+.crop-open{overflow:hidden}
+.crop-dialog{position:fixed;inset:0;margin:auto;width:min(560px,calc(100% - 20px));max-width:none;max-height:calc(100% - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:15px;border:1px solid #55575a;border-radius:24px;box-shadow:0 10px 60px #0008;background:#1b1c1e;color:#f8f8f8;color-scheme:dark;overflow:auto;overscroll-behavior:contain;z-index:100}
+.crop-dialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(5px)}
+.crop-header{display:flex;align-items:center;justify-content:space-between;gap:8px}.crop-header h2{font-size:19px;margin:0;font-weight:700}
+.crop-dialog button{color:#f4f4f4;background:#36383b;border:1px solid #55585b;min-height:40px;border-radius:11px;margin:0;font-size:13px;font-weight:650}
+.crop-dialog .crop-dismiss{padding:8px 13px}
+.crop-help{font-size:12px;line-height:1.6;color:#c8c9cb;margin:9px 0 12px}
+.crop-stage{position:relative;width:100%;height:clamp(190px,43vh,445px);height:clamp(190px,43dvh,445px);overflow:hidden;border-radius:12px;background:#0e0f10;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.crop-stage:active{cursor:grabbing}.crop-stage.is-full{cursor:default;touch-action:pan-y}
+.crop-stage img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none}
+.crop-frame{position:absolute;border:2px solid #fff;box-shadow:0 0 0 999px #0009;pointer-events:none;background:linear-gradient(to right,transparent 33.2%,#ffffff85 33.2%,#ffffff85 33.6%,transparent 33.6%,transparent 66.3%,#ffffff85 66.3%,#ffffff85 66.7%,transparent 66.7%),linear-gradient(to bottom,transparent 33.2%,#ffffff85 33.2%,#ffffff85 33.6%,transparent 33.6%,transparent 66.3%,#ffffff85 66.3%,#ffffff85 66.7%,transparent 66.7%)}
+.crop-frame.is-full{background:none;box-shadow:none}
+.crop-ratios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0 10px}
+.crop-ratios button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;min-height:48px;padding:6px 3px;white-space:nowrap;font-size:12px}
+.crop-ratios button small{font-size:10px;color:inherit;font-weight:500;opacity:.72}
+.crop-ratios button.chosen{color:#1b1c1e;background:#f7f7f6;border-color:#f7f7f6}
+.crop-zoom label{display:block;color:#e5e6e7;font-size:13px;font-weight:600;margin:0}
+.crop-zoom input[type=range]{width:100%;height:31px;background:transparent;border:0;accent-color:#fff;padding:0;margin:2px 0;touch-action:pan-y}
+.crop-zoom input:disabled{opacity:.35}
+.crop-zoom-labels{display:flex;justify-content:space-between;color:#aeb0b3;font-size:11px}
+.crop-move{display:flex;justify-content:flex-end;margin:9px 0 13px}.crop-move button{font-size:12px;padding:6px 10px;min-height:33px}
+.crop-dialog .crop-confirm{display:block;width:100%;background:#fff;color:#1b1c1e;border-color:#fff;padding:12px;min-height:46px;font-size:15px;font-weight:750}
+.crop-error{color:#ffb4ad;font-size:12px;line-height:1.5;margin:6px 0}.crop-error:empty{display:none}
+@media(max-height:690px){.crop-dialog{padding:12px}.crop-stage{height:clamp(170px,37dvh,360px)}.crop-ratios{margin:9px 0 7px}.crop-help{margin:7px 0}.crop-move{margin:6px 0 8px}}
 </style><header class="brand"><svg aria-hidden="true" viewBox="0 0 60 42" width="46" height="34" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M15 36 Q30 24 43 5 M26 26 Q12 26 11 13 Q26 12 26 26 M34 17 Q32 4 45 2 Q48 14 34 17 M24 29 Q39 17 49 24 Q39 35 24 29"/></svg><h1>RAKUYAWA</h1></header><p id="msg" role="status"></p><main id="app"></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script>
 const urlParams=new URLSearchParams(location.search),isGuestUrl=urlParams.has('join')||urlParams.has('team');const db=supabase.createClient('https://upwncgjpfbxujrrgrljm.supabase.co','sb_publishable_kB6gpnh5EbhjBrLjMpCmDw_4MVGISHp',{auth:{persistSession:!isGuestUrl,autoRefreshToken:!isGuestUrl,detectSessionInUrl:!isGuestUrl}});const app=document.querySelector('#app'),msg=document.querySelector('#msg');let user,events=[],current=null;let mode="ten",filter="all",search="",editing=-1;const el=(tag,text,parent=app)=>{let e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e};function field(p,label,type='text',value=''){let l=el('label',label,p),i=el('input',null,l);i.type=type;i.value=value;if(type==='number'){i.min=0;i.step=1}return i}function btn(p,t,f){let b=el('button',t,p);b.onclick=async()=>{b.disabled=true;msg.textContent='';try{await f()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};return b}function check(r){if(r.error)throw r.error;return r.data}const yen=n=>Number(n).toLocaleString('ja-JP')+'円';function money(i){let n=Number(i.value);if(!Number.isSafeInteger(n)||n<0)throw Error('金額は0以上の整数で入力してください');return n}// Payment writes use a per-event queue and the existing JSONB compare-and-swap.
 const paymentQueues=new Map(), paymentErrors=new Map(), paymentUncertain=new Set();
@@ -440,6 +474,7 @@ function writeDraft(key,name,value,base){
  flushDraft(key);draftDirty=true;notifyDraft(key);
 }
 function resetPhotoDraft(key){
+ if(activePhotoEditor?.key===key||photoEditorPendingKey===key)dismissPhotoEditor(false);
  photoJobs.delete(key);let k=key+':photo';draftState(k).values={};flushDraft(k);notifyDraft(key);
 }
 function clearDraft(key,names=null,photo=false){
@@ -451,11 +486,11 @@ function clearDraft(key,names=null,photo=false){
 }
 // Capture only submitted values, so any other unsaved form is not cleared.
 function draftCommit(key,names,photo=false){
- let state=draftState(key),snapshot=Object.fromEntries(names.map(k=>[k,state.values[k]])),image=draftState(key+':photo').values.data;
+ let state=draftState(key),snapshot=Object.fromEntries(names.map(k=>[k,state.values[k]])),image=JSON.stringify(draftState(key+':photo').values);
  return ()=>{
   let remaining=draftState(key).values;for(let k of names)if(remaining[k]===snapshot[k])delete remaining[k];
   flushDraft(key);
-  if(photo&&draftState(key+':photo').values.data===image&&!photoJobs.has(key))resetPhotoDraft(key);
+  if(photo&&JSON.stringify(draftState(key+':photo').values)===image&&!photoJobs.has(key))resetPhotoDraft(key);
   notifyDraft(key);
  }
 }
@@ -507,46 +542,193 @@ function restoreScrollAfterRender(){
 window.addEventListener('pagehide',rememberView);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')rememberView()});
 
-function dataImage(file){return new Promise((resolve,reject)=>{if(!file)return resolve(null);if(!file.type.startsWith('image/'))return reject(Error('写真を選んでください'));let url=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{let scale=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);let out=c.toDataURL('image/jpeg',.76);for(let q of [.65,.52,.40]){if(safeCover(out))break;out=c.toDataURL('image/jpeg',q)}if(!safeCover(out))throw Error('写真が大きすぎます。小さい写真を選んでください');resolve(out)}catch(ex){reject(ex)}finally{URL.revokeObjectURL(url)}};im.onerror=()=>{URL.revokeObjectURL(url);reject(Error('写真を読み込めませんでした'))};im.src=url})}
+const cropModes={full:0,square:1,portrait:4/5,wide:16/9};
+const cropClamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+function cropGeometry(w,h,state={}){
+ let mode=Object.prototype.hasOwnProperty.call(cropModes,state.mode)?state.mode:(w/h<.95?'portrait':w/h>1.4?'wide':'square');
+ if(mode==='full')return {mode,zoom:1,cx:.5,cy:.5,x:0,y:0,w,h};
+ let ratio=cropModes[mode],zoom=cropClamp(Number(state.zoom)||1,1,5),baseW=Math.min(w,h*ratio),rw=Math.max(1,baseW/zoom),rh=Math.min(h,Math.max(1,baseW/ratio/zoom));
+ rw=Math.min(w,rw);
+ let cx=cropClamp(Number.isFinite(state.cx)?state.cx:.5,rw/2/w,1-rw/2/w),cy=cropClamp(Number.isFinite(state.cy)?state.cy:.5,rh/2/h,1-rh/2/h);
+ return {mode,zoom,cx,cy,x:cropClamp(cx*w-rw/2,0,w-rw),y:cropClamp(cy*h-rh/2,0,h-rh),w:rw,h:rh};
+}
+function cropStateOf(r){return {mode:r.mode,zoom:r.zoom,cx:r.cx,cy:r.cy}}
+function imageObject(src){return new Promise((resolve,reject)=>{let im=new Image();im.onload=()=>im.naturalWidth&&im.naturalHeight?resolve(im):reject(Error('画像の大きさを読み取れませんでした。'));im.onerror=()=>reject(Error('写真を読み込めませんでした。JPEGやPNGの写真でお試しください。'));im.src=src})}
+function encodePhoto(im,rect,maxDim=1400){
+ const c=document.createElement('canvas');let scale=Math.min(1,maxDim/Math.max(rect.w,rect.h));
+ for(let attempt=0;attempt<7;attempt++){
+  c.width=Math.max(1,Math.round(rect.w*scale));c.height=Math.max(1,Math.round(rect.h*scale));
+  const ctx=c.getContext('2d');if(!ctx)throw Error('画像を処理できませんでした。');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(im,rect.x,rect.y,rect.w,rect.h,0,0,c.width,c.height);
+  for(let q of [.9,.78,.65,.53,.42]){let data=c.toDataURL('image/jpeg',q);if(safeCover(data))return data}
+  scale*=.76;
+ }
+ throw Error('画像を保存できませんでした。別の写真でお試しください。');
+}
+async function dataImage(file){
+ if(!file)return null;
+ if(file.type&&!file.type.startsWith('image/'))throw Error('写真を選んでください');
+ const url=URL.createObjectURL(file);
+ try{let im=await imageObject(url);return encodePhoto(im,{x:0,y:0,w:im.naturalWidth,h:im.naturalHeight},1600)}
+ finally{URL.revokeObjectURL(url)}
+}
+let activePhotoEditor=null,photoEditorRun=0,photoEditorPendingKey=null;
+function dismissPhotoEditor(persist=true){photoEditorRun++;photoEditorPendingKey=null;if(activePhotoEditor)activePhotoEditor.close(persist)}
+window.addEventListener('pagehide',()=>activePhotoEditor?.persist());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')activePhotoEditor?.persist()});
+async function openPhotoEditor(key,source,anchor){
+ if(!safeCover(source))throw Error('調整する画像を選んでください。');
+ dismissPhotoEditor(true);
+ let run=photoEditorRun,im;photoEditorPendingKey=key;
+ try{im=await imageObject(source)}finally{if(run===photoEditorRun)photoEditorPendingKey=null}
+ if(run!==photoEditorRun||!anchor.isConnected)return;
+ let width=im.naturalWidth,height=im.naturalHeight,storageKey=key+':photo';
+ let old=draftState(storageKey).values;
+ let state=cropStateOf(cropGeometry(width,height,old.working||old.crop||{mode:'full'}));
+ let changed=!!old.working,closed=false;
+ let dialog=document.createElement('dialog');dialog.className='crop-dialog';dialog.setAttribute('aria-label','画像の範囲を調整');
+ let titleRow=el('div',null,dialog);titleRow.className='crop-header';el('h2','画像の範囲を調整',titleRow);
+ let exit=el('button','あとで',titleRow);exit.type='button';exit.className='crop-dismiss';
+ el('p','白い枠の中が表示される範囲です。枠を指で動かして、好きな位置を選んでください。',dialog).className='crop-help';
+ let stage=el('div',null,dialog);stage.className='crop-stage';stage.setAttribute('aria-label','切り取り範囲。矢印キーでも移動できます。');stage.tabIndex=0;
+ let img=el('img',null,stage);img.src=source;img.alt='切り取り前の写真';img.draggable=false;
+ let frame=el('div',null,stage);frame.className='crop-frame';frame.setAttribute('aria-hidden','true');
+ let ratios=el('div',null,dialog);ratios.className='crop-ratios';let choices=[];
+ for(let [mode,label] of [['full','全体'],['square','正方形'],['portrait','縦長'],['wide','横長']]){
+  let b=el('button',label,ratios);b.type='button';b.dataset.mode=mode;
+  if(mode!=='full')el('small',mode==='square'?'1:1':mode==='portrait'?'4:5':'16:9',b);
+  choices.push(b);b.onclick=()=>{state={...state,mode,zoom:1};changed=true;paint();persist()};
+ }
+ let zoomRow=el('div',null,dialog);zoomRow.className='crop-zoom';
+ let label=el('label','切り取り範囲',zoomRow);let slider=el('input',null,label);slider.type='range';slider.min='1';slider.max='5';slider.step='.05';slider.setAttribute('aria-label','画像の拡大率');
+ let zoomLabels=el('div',null,zoomRow);zoomLabels.className='crop-zoom-labels';el('span','広く',zoomLabels);let zoomText=el('span','',zoomLabels);el('span','狭く',zoomLabels);
+ let move=el('div',null,dialog);move.className='crop-move';
+ let reset=el('button','位置・拡大をリセット',move);reset.type='button';
+ let err=el('p','',dialog);err.className='crop-error';err.setAttribute('role','status');
+ let primary=el('button','この範囲で設定',dialog);primary.type='button';primary.className='crop-confirm';
+ function displayMetrics(){
+  let s=stage.getBoundingClientRect(),k=Math.min(s.width/width,s.height/height);
+  return {s,k,left:(s.width-width*k)/2,top:(s.height-height*k)/2};
+ }
+ function paint(){
+  state=cropStateOf(cropGeometry(width,height,state));let r=cropGeometry(width,height,state),m=displayMetrics();
+  frame.style.left=(m.left+r.x*m.k)+'px';frame.style.top=(m.top+r.y*m.k)+'px';frame.style.width=(r.w*m.k)+'px';frame.style.height=(r.h*m.k)+'px';
+  frame.classList.toggle('is-full',state.mode==='full');
+  stage.classList.toggle('is-full',state.mode==='full');slider.disabled=state.mode==='full';slider.value=String(state.zoom);zoomText.textContent=state.mode==='full'?'画像全体':state.zoom.toFixed(1)+'倍';
+  reset.disabled=state.mode==='full';
+  for(let b of choices){let active=b.dataset.mode===state.mode;b.classList.toggle('chosen',active);b.setAttribute('aria-pressed',String(active))}
+ }
+ function persist(){
+  if(closed||!changed)return;
+  let values=draftState(storageKey).values;
+  if(values.data!==source)values.source=source;else delete values.source;
+  values.working={...state};flushDraft(storageKey);draftDirty=true;notifyDraft(key);
+ }
+ function close(keep=true){
+  if(closed)return;
+  if(keep)persist();
+  closed=true;observer?.disconnect();
+  window.removeEventListener('resize',paint);
+  if(dialog.open&&typeof dialog.close==='function')dialog.close();
+  dialog.remove();document.body.classList.remove('crop-open');
+  if(activePhotoEditor?.key===key)activePhotoEditor=null;
+  if(anchor.isConnected)anchor.focus({preventScroll:true});
+ }
+ let points=new Map(),pinch=null;
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ function endPointer(e){
+  points.delete(e.pointerId);pinch=null;persist();
+ }
+ stage.addEventListener('pointerdown',e=>{
+  if(state.mode==='full'||(e.pointerType==='mouse'&&e.button!==0))return;
+  e.preventDefault();stage.setPointerCapture?.(e.pointerId);
+  let pt={x:e.clientX,y:e.clientY};points.set(e.pointerId,pt);
+  if(points.size===2){let [a,b]=points.values();pinch={distance:Math.max(1,distance(a,b)),zoom:state.zoom};return}
+  if(points.size===1){
+   let m=displayMetrics(),r=cropGeometry(width,height,state);
+   let x=(pt.x-m.s.left-m.left)/m.k,y=(pt.y-m.s.top-m.top)/m.k;
+   if(x<r.x||x>r.x+r.w||y<r.y||y>r.y+r.h){state.cx=x/width;state.cy=y/height;changed=true;paint()}
+  }
+ });
+ stage.addEventListener('pointermove',e=>{
+  let last=points.get(e.pointerId);if(!last||state.mode==='full')return;
+  let p={x:e.clientX,y:e.clientY};points.set(e.pointerId,p);
+  if(points.size>=2){let [a,b]=points.values();if(!pinch)pinch={distance:Math.max(1,distance(a,b)),zoom:state.zoom};state.zoom=cropClamp(pinch.zoom*distance(a,b)/pinch.distance,1,5)}
+  else{let m=displayMetrics();state.cx+=(p.x-last.x)/(width*m.k);state.cy+=(p.y-last.y)/(height*m.k)}
+  changed=true;paint();
+ });
+ for(let name of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(name,endPointer);
+ stage.addEventListener('keydown',e=>{
+  const delta={ArrowLeft:[-.025,0],ArrowRight:[.025,0],ArrowUp:[0,-.025],ArrowDown:[0,.025]}[e.key];if(!delta||state.mode==='full')return;
+  e.preventDefault();state.cx+=delta[0];state.cy+=delta[1];changed=true;paint();persist();
+ });
+ slider.addEventListener('input',()=>{state.zoom=Number(slider.value);changed=true;paint()});
+ slider.addEventListener('change',persist);
+ reset.onclick=()=>{state={...state,zoom:1,cx:.5,cy:.5};changed=true;paint();persist()};
+ exit.onclick=()=>close(true);
+ dialog.addEventListener('cancel',e=>{e.preventDefault();close(true)});
+ primary.onclick=()=>{
+  primary.disabled=true;err.textContent='';
+  try{
+   let rect=cropGeometry(width,height,state),data=rect.mode==='full'?source:encodePhoto(im,rect);
+   let result={data,crop:cropStateOf(rect)};if(data!==source)result.source=source;
+   draftState(storageKey).values=result;flushDraft(storageKey);draftDirty=true;close(false);notifyDraft(key);
+  }catch(ex){err.textContent=ex.message||String(ex);primary.disabled=false}
+ };
+ let observer=typeof ResizeObserver==='function'?new ResizeObserver(paint):null;
+ activePhotoEditor={key,close,persist};document.body.append(dialog);document.body.classList.add('crop-open');
+ try{if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','')}catch{dialog.setAttribute('open','')}
+ window.addEventListener('resize',paint);observer?.observe(stage);paint();requestAnimationFrame(paint);
+}
+
 function jstInput(v){if(!v)return '';let d=new Date(new Date(v).getTime()+9*3600000);return d.toISOString().slice(0,16)}
 
 function photoPicker(parent,existing,key){
  let wrap=el('div',null,parent);wrap.className='photo-picker';
  let photo=field(wrap,'イベント画像（任意）','file');photo.accept='image/*';
  let prev=el('div',null,wrap);prev.className='photo-preview';let status=el('small','',wrap);
- let cancel=btn(wrap,'選択した画像を取り消す',()=>{resetPhotoDraft(key);photo.value=''});cancel.className='secondary photo-cancel';
+ let actionRow=el('div',null,wrap);actionRow.className='photo-actions';
+ let adjust=btn(actionRow,'画像の範囲を調整',()=>openPhotoEditor(key,source(),adjust));adjust.className='photo-adjust';
+ let cancel=btn(actionRow,'選択・調整を取り消す',()=>{resetPhotoDraft(key);photo.value=''});cancel.className='secondary photo-cancel';
  function selected(){let value=draftState(key+':photo').values.data;return safeCover(value)?value:null}
+ function source(){let values=draftState(key+':photo').values;return safeCover(values.source)?values.source:selected()||existing}
  function draw(){
-  let value=selected(),job=photoJobs.get(key);prev.replaceChildren();
-  if(safeCover(value||existing)){let im=el('img',null,prev);im.src=value||existing;im.alt='イベント画像のプレビュー'}else el('span','画像を選択',prev);
-  cancel.style.display=(value||job)?'inline-block':'none';
-  status.textContent=job?.pending?'画像を準備中…':job?.error|| (value?(draftState(key+':photo').persisted?'選択した画像を下書き保存しました。保存ボタンで反映されます。':'画像を端末に保存できません。画面を閉じると消える場合があります。'):'写真ライブラリから画像を選べます。');
+  let value=selected(),job=photoJobs.get(key),values=draftState(key+':photo').values,display=value||existing;prev.replaceChildren();
+  if(safeCover(display)){let im=el('img',null,prev);im.src=display;im.alt='イベント画像のプレビュー'}else el('span','画像を選択',prev);
+  adjust.style.display=safeCover(source())?'inline-block':'none';adjust.disabled=!!job?.pending;adjust.textContent=values.working?'画像の範囲を設定（再開）':'画像の範囲を調整';
+  cancel.style.display=(Object.keys(values).length||job)?'inline-block':'none';
+  status.textContent=job?.pending?'画像を準備中…':job?.error||(values.working?'画像の範囲を設定してください。調整途中の状態もこの端末に下書き保存します。':value?(draftState(key+':photo').persisted?'設定した画像を下書き保存しました。イベントの保存ボタンで反映されます。':'画像を端末に保存できません。画面を閉じると消える場合があります。'):existing?'保存済みの画像を調整できます。元画像の範囲を広げたいときは写真を選び直してください。':'写真ライブラリから画像を選び、表示する範囲を設定できます。');
+  if(!draftState(key+':photo').persisted&&values.working)status.textContent='画像の端末保存に失敗しました。この画面を閉じる前に範囲を設定し、イベントを保存してください。';
  }
  draftSubscribe(key,draw);draw();
- // iOS may blur the page when opening the native photo picker.
  photo.addEventListener('click',()=>{draftDirty=true});
  photo.onchange=()=>{
   let file=photo.files?.[0];if(!file)return;
+  if(activePhotoEditor?.key===key||photoEditorPendingKey===key)dismissPhotoEditor(false);
   draftDirty=true;let job={pending:true,error:'',promise:null};photoJobs.set(key,job);
   job.promise=dataImage(file).then(data=>{
    if(photoJobs.get(key)!==job)return;
-   draftState(key+':photo').values.data=data;flushDraft(key+':photo');photoJobs.delete(key);notifyDraft(key);
+   draftState(key+':photo').values={data,working:{mode:'auto',zoom:1,cx:.5,cy:.5}};flushDraft(key+':photo');photoJobs.delete(key);notifyDraft(key);
+   if(wrap.isConnected)openPhotoEditor(key,data,adjust).catch(ex=>{msg.textContent=ex.message||String(ex)});
   }).catch(ex=>{if(photoJobs.get(key)!==job)return;job.pending=false;job.error=ex.message||String(ex);notifyDraft(key)});
   notifyDraft(key);
  };
  return {reset(){photo.value='';draw()},async value(fallback=existing){
   let job=photoJobs.get(key);if(job?.pending)await job.promise;
   let latest=photoJobs.get(key);if(latest?.pending)throw Error('画像を準備中です。少し待ってください。');if(latest?.error)throw Error(latest.error);
+  if(draftState(key+':photo').values.working)throw Error('画像の範囲調整が途中です。「画像の範囲を設定（再開）」から設定してください。');
   return selected()||fallback;
  }};
 }
+
 function newEventForm(){let s=el('section');s.className='new-event';let form=el('details',null,s);form.open=events.length===0;el('summary','＋ イベントを作成',form);let n=field(form,'イベント名'),d=field(form,'開催日','date'),f=field(form,'基本会費','number','0');let key=adminDraft('new-event',null),photo=photoPicker(form,null,key);let time=field(form,'開催時間（任意）'),venue=field(form,'開催場所（任意）');time.maxLength=100;venue.maxLength=300;el('label','イベントの詳細（任意）',form);let description=el('textarea',null,form);description.maxLength=4000;description.placeholder='当日の内容・持ち物など';let cap=field(form,'定員の目安（任意）','number','');let deadline=field(form,'回答期限（日本時間・任意）','datetime-local','');let draft=bindDraft(form,key,{name:n,date:d,fee:f,time,venue,description,capacity:cap,deadline},{photo:true,onDiscard:()=>photo.reset()});
-btn(form,'イベントを作成',async()=>{if(!n.value.trim())throw Error('イベント名を入力してください');let capacity=cap.value?money(cap):null;if(capacity!==null&&(capacity<1||capacity>10000))throw Error('定員は1〜10000人で入力してください');let picture=await photo.value(null);let done=draft.commit();let wantsRsvp=!!(picture||time.value.trim()||venue.value.trim()||description.value.trim()||cap.value||deadline.value);if(!rsvpReady&&wantsRsvp)throw Error('画像・募集情報を保存するには、先にSupabaseの参加回答用SQLを実行してください。');let row=check(await db.from('events').insert({owner_id:activeTeamOwner||user.id,name:n.value.trim(),event_date:d.value||null,fee:money(f)}).select('id').single());current=row.id;eventView='rsvp';editing=-1;search='';filter='all';done();
+btn(form,'イベントを作成',async()=>{if(!n.value.trim())throw Error('イベント名を入力してください');let capacity=cap.value?money(cap):null;if(capacity!==null&&(capacity<1||capacity>10000))throw Error('定員は1〜10000人で入力してください');let picture=await photo.value(null);let photoDraft={...draftState(key+':photo').values};let done=draft.commit();let wantsRsvp=!!(picture||time.value.trim()||venue.value.trim()||description.value.trim()||cap.value||deadline.value);if(!rsvpReady&&wantsRsvp)throw Error('画像・募集情報を保存するには、先にSupabaseの参加回答用SQLを実行してください。');let row=check(await db.from('events').insert({owner_id:activeTeamOwner||user.id,name:n.value.trim(),event_date:d.value||null,fee:money(f)}).select('id').single());current=row.id;eventView='rsvp';editing=-1;search='';filter='all';done();
 if(!rsvpReady){eventView='collection';await load();return}
 let pendingKey=adminDraft('rsvp',row.id);
 let pendingValues={description:description.value,venue:venue.value,time:time.value,deadline:deadline.value,capacity:cap.value,open:true};
 draftState(pendingKey).values=pendingValues;flushDraft(pendingKey);
-if(picture){draftState(pendingKey+':photo').values.data=picture;flushDraft(pendingKey+':photo')}
+if(picture){draftState(pendingKey+':photo').values={...photoDraft,data:picture};flushDraft(pendingKey+':photo')}
 try{check(await db.from('rsvp_pages').insert({event_id:row.id,cover_data:picture,time_label:time.value.trim(),venue:venue.value.trim(),description:description.value.trim(),capacity,deadline:deadline.value?new Date(deadline.value+':00+09:00').toISOString():null,is_open:true}));clearDraft(pendingKey,null,true);await load()}catch(ex){await load();throw Error('イベントは作成できましたが、募集情報の保存に失敗しました。下書きを残したので募集画面から再度保存してください。 '+(ex.message||''))}}).className='primary-wide';if(!rsvpReady)el('small','画像や募集ページを使うにはSupabaseの追加設定が必要です。',form)}
 
 const attendanceLabels={yes:'現地参加',stream:'配信',no:'不参加'};
@@ -756,7 +938,7 @@ function bulkChangeLinks(e,parent){
  }
 }
 
-function render(){draftUI.clear();try{renderScreen();if(user)adminNav()}finally{rememberView();restoreScrollAfterRender()}}
+function render(){dismissPhotoEditor(true);draftUI.clear();try{renderScreen();if(user)adminNav()}finally{rememberView();restoreScrollAfterRender()}}
 function renderScreen(){draftDirty=false;paymentView=null;app.replaceChildren();if(!user){publicLanding();return}let top=el('section');top.className='manager-tools';el('small',activeTeamOwner&&activeTeamOwner!==user.id?'共同管理チーム':'幹事モード',top);btn(top,'更新',load);if(current)el('small','約15秒ごとに自動更新（入力中は一時停止）。',top);btn(top,'ログアウト',async()=>{guardWrite();check(await db.auth.signOut())});let e=events.find(x=>x.id===current);if(!e){teamPicker(app);if(adminHomeView==='calendar'){adminCalendar();return}managerTools(app);let share=el('section');share.className='team-share';el('small','1つの招待リンクで、選択中のチームの募集イベントをまとめて共有できます。',share);let output=el('div',null,share);output.className='team-link-output';output.style.display='none';btn(share,'チーム招待リンクをコピー',()=>copyTeamInvite(output));newEventForm();let titleRow=el('div',null,app);titleRow.className='event-title-row';el('h2','イベント一覧',titleRow);el('small',events.length+'件',titleRow);let pastEvents=el('details',null,app);pastEvents.className='team-past';pastEvents.style.display='none';el('summary','過去のイベント',pastEvents);let pastCount=0;for(let x of sortEvents(events)){let old=x.event_date&&x.event_date<japanToday();if(old){pastCount++;pastEvents.style.display='block'}let a=el('article',null,old?pastEvents:app);a.className='event-card';let p=pages.get(x.id)||{};cover(a,x,p);let i=overview(a,x,p);el('p','集金管理 '+x.participants.length+'人',i);btn(i,'イベントを開く',()=>openCollection(x.id))}if(pastCount)app.append(pastEvents);return}btn(app,'← イベント一覧',()=>{invalidateRsvpDetail();current=null;adminHomeView='events';render()});let view=el('div',null,app);view.className='tabs';for(let [k,label] of [['collection','集金・座席管理'],['rsvp','イベント募集・回答']]){let b=btn(view,label,()=>switchEventView(k));if(eventView!==k)b.className='secondary'}if(eventView==='rsvp'){managerRsvp(e);return}let s=el('section');el('h2',e.name,s);let stats=el('div',null,s);stats.className='stats three';function stat(parent,label,value){let x=el('div',label,parent);x.className='stat';return el('strong',value,x)}
 let participantStat=stat(stats,'集金管理対象',''),paidStat=stat(stats,'集金済み',''),unpaidStat=stat(stats,'未集金','');
 let statusStats=el('div',null,s);statusStats.className='stats three';let onsiteStat=stat(statusStats,'現地参加',''),streamStat=stat(statusStats,'配信',''),cancelStat=stat(statusStats,'不参加','');let review=el('p','',s);review.className='review-mark';let bar=el('div',null,s);bar.className='bar';let progress=el('div',null,bar),ratio=el('small','',s);
